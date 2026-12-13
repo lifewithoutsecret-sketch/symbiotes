@@ -1,0 +1,31 @@
+package com.symbiotes.client;
+
+import net.minecraft.nbt.CompoundTag;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Копия данных на клиенте. Без клиентских классов, поэтому безопасна и на сервере. */
+public final class ClientData {
+    public static CompoundTag data = new CompoundTag();
+    public static int version;
+    public static final Map<Integer, String> SUITS = new HashMap<>();
+
+    public static void accept(CompoundTag tag) {
+        data = tag == null ? new CompoundTag() : tag;
+        version++;
+    }
+
+    public static void setSuit(int entityId, String type) {
+        if (type.isEmpty()) SUITS.remove(entityId);
+        else SUITS.put(entityId, type);
+    }
+
+    public static void clear() {
+        accept(new CompoundTag());
+        SUITS.clear();
+    }
+
+    private ClientData() {
+    }
+}
