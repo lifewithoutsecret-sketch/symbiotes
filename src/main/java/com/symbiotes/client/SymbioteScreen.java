@@ -64,11 +64,11 @@ public class SymbioteScreen extends Screen {
     }
 
     private int column(int index) {
-        return left + 8 + index / 5 * 206;
+        return left + 8 + index / 6 * 206;
     }
 
     private int row(int index) {
-        return top + 56 + index % 5 * 34;
+        return top + 54 + index % 6 * 29;
     }
 
     private void open(boolean tasks) {

@@ -9,7 +9,11 @@ import com.symbiotes.core.Task.Goal;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -75,6 +79,7 @@ public final class GameEvents {
         SymbioteData data = SymbioteData.of(player);
         if (data.type() == null) return;
         TitanAbilities.tick(player);
+        Abilities.updateFists(player);
 
         if (player.isOnFire() && !player.hasEffect(MobEffects.FIRE_RESISTANCE)) {
             Abilities.suppress(player, 100);
@@ -101,12 +106,15 @@ public final class GameEvents {
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         LivingEntity victim = event.getEntity();
+        if (victim == player) return;
+        Feeding.onKill(player, victim);
+        if (victim instanceof Animal) record(player, Goal.KILL_ANIMAL, 1);
         boolean boss = victim instanceof WitherBoss || victim instanceof EnderDragon;
         if (boss) record(player, Goal.KILL_BOSS, 1);
         if (!(victim instanceof Enemy)) return;
         record(player, Goal.KILL_MONSTER, 1);
         if (!TitanAbilities.casting && event.getSource().getDirectEntity() == player
-                && player.getMainHandItem().isEmpty()) {
+                && player.getMainHandItem().isEmpty() && Morph.active(player).isEmpty()) {
             record(player, Goal.KILL_BARE_HANDS, 1);
         }
         if (victim instanceof EnderMan) record(player, Goal.KILL_ENDERMAN, 1);
@@ -144,17 +152,50 @@ public final class GameEvents {
         }
     }
 
-    /** Громила бьёт голой рукой сильнее. */
+    /** Клинок задевает всех монстров рядом с целью. */
     @SubscribeEvent
-    public static void onTitanPunch(LivingHurtEvent event) {
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || event.getEntity() == player) return;
-        SymbioteData data = SymbioteData.of(player);
-        if (!TitanAbilities.casting && data.type() != null && data.type().titan() && Abilities.isEmpowered(player)
-                && event.getSource().is(DamageTypes.PLAYER_ATTACK)
-                && event.getSource().getDirectEntity() == player
-                && player.getMainHandItem().isEmpty()) {
-            event.setAmount(event.getAmount() + 2.5F);
+    public static void onBladeHit(LivingHurtEvent event) {
+        if (TitanAbilities.casting || !(event.getSource().getEntity() instanceof ServerPlayer player)
+                || !event.getSource().is(DamageTypes.PLAYER_ATTACK)
+                || !Morph.active(player).equals("blade")) return;
+        LivingEntity target = event.getEntity();
+        TitanAbilities.casting = true;
+        for (LivingEntity near : target.level().getEntitiesOfClass(LivingEntity.class,
+                target.getBoundingBox().inflate(2, 0.5, 2),
+                e -> e != target && e instanceof Enemy && e.isAlive())) {
+            near.hurt(player.damageSources().playerAttack(player), event.getAmount() * 0.5F);
         }
+        TitanAbilities.casting = false;
+    }
+
+    @SubscribeEvent
+    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        if (event.getState().is(BlockTags.MINEABLE_WITH_AXE) && Morph.active(event.getEntity()).equals("axe")) {
+            event.setNewSpeed(Math.max(event.getNewSpeed(), 14F));
+        }
+    }
+
+    /** Подарок симбиота: сытый симбиот один раз в 5 минут не даёт хозяину умереть. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onHostDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        SymbioteData data = SymbioteData.of(player);
+        long now = player.level().getGameTime();
+        long ready = data.tag().getLong("ReviveAt");
+        // Второе условие защищает от переноса значения в мир с другим счётчиком времени.
+        if (data.type() == null || data.hunger() < 50 || (now < ready && ready - now <= 6000)) return;
+        event.setCanceled(true);
+        data.tag().putLong("ReviveAt", now + 6000);
+        data.setHunger(data.hunger() - 50);
+        player.setHealth(player.getMaxHealth() * 0.5F);
+        player.clearFire();
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 2));
+        player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200, 0));
+        player.serverLevel().sendParticles(ParticleTypes.SQUID_INK,
+                player.getX(), player.getY() + 1, player.getZ(), 120, 0.6, 1.0, 0.6, 0.08);
+        Voice.say(player, "saved");
+        Network.sync(player);
     }
 
     @SubscribeEvent
@@ -180,6 +221,10 @@ public final class GameEvents {
         if (event.getPlayer() instanceof ServerPlayer player
                 && event.getState().getDestroySpeed(event.getLevel(), event.getPos()) > 0) {
             record(player, Goal.MINE, 1);
+            if (!event.isCanceled() && !player.isShiftKeyDown() && event.getState().is(BlockTags.LOGS)
+                    && Morph.active(player).equals("axe")) {
+                Morph.fell(player, player.level(), event.getPos());
+            }
         }
     }
 
@@ -191,6 +236,10 @@ public final class GameEvents {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         LAST_POSITION.remove(event.getEntity().getUUID());
+        if (!event.isEndConquered() && event.getEntity() instanceof ServerPlayer player) {
+            SymbioteData data = SymbioteData.of(player);
+            data.setHunger(Math.max(data.hunger(), 50));
+        }
         refreshAndSync(event.getEntity());
     }
 
@@ -238,6 +287,14 @@ public final class GameEvents {
                                     progress.points += IntegerArgumentType.getInteger(ctx, "amount");
                                     data.save(type, progress);
                                     Network.sync(player);
+                                    return 1;
+                                })))
+                .then(Commands.literal("hunger")
+                        .then(Commands.argument("value", IntegerArgumentType.integer(0, SymbioteData.FULL))
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                    SymbioteData.of(player).setHunger(IntegerArgumentType.getInteger(ctx, "value"));
+                                    refreshAndSync(player);
                                     return 1;
                                 })))
                 .then(Commands.literal("reset").executes(ctx -> {

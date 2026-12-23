@@ -19,11 +19,11 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 public final class Network {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SymbiotesMod.ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
-    public enum Action { TOGGLE_SUIT, TENDRIL, ROAR, RELEASE, UPGRADE, SLAM, SPIKES, CHARGE, SHIELD, DEVOUR }
+    public enum Action { TOGGLE_SUIT, TENDRIL, ROAR, RELEASE, UPGRADE, SLAM, SPIKES, CHARGE, SHIELD, DEVOUR, MORPH }
 
     /** Клиент → сервер. argument нужен только для UPGRADE. */
     public record Request(Action action, String argument) {
@@ -34,7 +34,7 @@ public final class Network {
     }
 
     /** Сервер → клиенты рядом: какой костюм рисовать на игроке ("" — никакой). */
-    public record Suit(int entityId, String type) {
+    public record Suit(int entityId, String type, String morph) {
     }
 
     /** Сервер → клиент: перезарядка способности для индикатора. */
@@ -74,10 +74,11 @@ public final class Network {
                 (m, buf) -> {
                     buf.writeVarInt(m.entityId());
                     buf.writeUtf(m.type(), 64);
+                    buf.writeUtf(m.morph(), 16);
                 },
-                buf -> new Suit(buf.readVarInt(), buf.readUtf(64)),
+                buf -> new Suit(buf.readVarInt(), buf.readUtf(64), buf.readUtf(16)),
                 (m, ctx) -> {
-                    ctx.get().enqueueWork(() -> ClientData.setSuit(m.entityId(), m.type()));
+                    ctx.get().enqueueWork(() -> ClientData.setSuit(m.entityId(), m.type(), m.morph()));
                     ctx.get().setPacketHandled(true);
                 }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
@@ -102,7 +103,7 @@ public final class Network {
 
     private static Suit suitOf(ServerPlayer player) {
         SymbioteData data = SymbioteData.of(player);
-        return new Suit(player.getId(), data.suit() ? data.type().id() : "");
+        return new Suit(player.getId(), data.suit() ? data.type().id() : "", data.suit() ? data.morph() : "");
     }
 
     private static void onRequest(Request request, Supplier<NetworkEvent.Context> supplier) {
@@ -122,6 +123,7 @@ public final class Network {
                 case CHARGE -> TitanAbilities.charge(player);
                 case SHIELD -> TitanAbilities.shield(player);
                 case DEVOUR -> TitanAbilities.devour(player);
+                case MORPH -> Morph.cycle(player);
                 case RELEASE -> {
                     boolean creative = data.creative();
                     if (data.release()) {

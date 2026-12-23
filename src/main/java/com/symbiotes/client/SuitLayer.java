@@ -27,5 +27,9 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
                 buffers.getBuffer(RenderType.entityCutoutNoCull(SuitModels.texture(type, "_skin"))), light,
                 OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
         SuitModels.render(type, getParentModel(), pose, buffers, light);
+        if (player.getMainHandItem().isEmpty()) {
+            SuitModels.renderWeapon(type, ClientData.MORPHS.getOrDefault(player.getId(), ""),
+                    getParentModel().rightArm, pose, buffers, light);
+        }
     }
 }

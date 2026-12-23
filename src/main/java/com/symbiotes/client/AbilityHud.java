@@ -22,7 +22,7 @@ public final class AbilityHud {
         Map<String, KeyMapping> keys = Map.of(
                 "tendrils", ClientSetup.TENDRIL, "roar", ClientSetup.ROAR, "slam", ClientSetup.SLAM,
                 "spikes", ClientSetup.SPIKES, "charge", ClientSetup.CHARGE, "shield", ClientSetup.SHIELD,
-                "devour", ClientSetup.DEVOUR);
+                "devour", ClientSetup.DEVOUR, "weapon", ClientSetup.MORPH);
         Font font = mc.font;
         int y = 6;
         for (Skill skill : type.skills()) {
@@ -36,6 +36,13 @@ public final class AbilityHud {
             g.drawString(font, text, 7, y, left > 0 ? 0x808080 : 0xFFFFFF);
             y += 13;
         }
+        // Шкала голода симбиота.
+        int hunger = data.hunger();
+        Component label = Component.translatable("screen.symbiotes.hunger", hunger);
+        g.fill(4, y - 2, 110, y + 17, 0x80000000);
+        g.drawString(font, label, 7, y, hunger > 25 ? 0xD8A8FF : 0xFF5555);
+        g.fill(7, y + 11, 107, y + 14, 0xFF3A3442);
+        g.fill(7, y + 11, 7 + hunger, y + 14, hunger > 25 ? 0xFFB06CFF : 0xFFCC2233);
     }
 
     private AbilityHud() {

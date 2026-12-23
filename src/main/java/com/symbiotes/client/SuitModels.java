@@ -19,12 +19,16 @@ public final class SuitModels {
     public static final ModelLayerLocation HEAVY_GLOW = layer("heavy_glow");
     public static final ModelLayerLocation LIGHT = layer("light");
     public static final ModelLayerLocation LIGHT_GLOW = layer("light_glow");
+    public static final ModelLayerLocation AXE = layer("axe");
+    public static final ModelLayerLocation BLADE = layer("blade");
     private static final String[] PARTS = {"head", "body", "right_arm", "left_arm", "right_leg", "left_leg"};
 
     private static ModelPart heavy;
     private static ModelPart heavyGlow;
     private static ModelPart light;
     private static ModelPart lightGlow;
+    private static ModelPart axe;
+    private static ModelPart blade;
 
     private static ModelLayerLocation layer(String name) {
         return new ModelLayerLocation(new ResourceLocation(SymbiotesMod.ID, "suit"), name);
@@ -35,6 +39,8 @@ public final class SuitModels {
         heavyGlow = models.bakeLayer(HEAVY_GLOW);
         light = models.bakeLayer(LIGHT);
         lightGlow = models.bakeLayer(LIGHT_GLOW);
+        axe = models.bakeLayer(AXE);
+        blade = models.bakeLayer(BLADE);
     }
 
     public static ResourceLocation texture(SymbioteType type, String suffix) {
@@ -56,13 +62,25 @@ public final class SuitModels {
         }
     }
 
+    /** Топор или клинок на правой руке. */
+    public static void renderWeapon(SymbioteType type, String morph, ModelPart arm, PoseStack stack,
+                                    MultiBufferSource buffers, int packedLight) {
+        ModelPart weapon = morph.equals("axe") ? axe : morph.equals("blade") ? blade : null;
+        if (weapon == null) return;
+        ModelPart part = weapon.getChild("right_arm");
+        part.copyFrom(arm);
+        draw(type, part, stack, buffers.getBuffer(RenderType.entityCutoutNoCull(texture(type, "_" + morph))),
+                packedLight);
+    }
+
     /** Рука от первого лица. */
-    public static void renderArm(SymbioteType type, boolean right, PoseStack stack, MultiBufferSource buffers,
+    public static void renderArm(SymbioteType type, String morph, boolean right, PoseStack stack, MultiBufferSource buffers,
                                  int packedLight) {
         ModelPart arm = (type.titan() ? heavy : light).getChild(right ? "right_arm" : "left_arm");
         arm.setPos(right ? -5F : 5F, 2F, 0F);
         arm.setRotation(0F, 0F, right ? 0.1F : -0.1F);
         draw(type, arm, stack, buffers.getBuffer(RenderType.entityCutoutNoCull(texture(type, ""))), packedLight);
+        if (right) renderWeapon(type, morph, arm, stack, buffers, packedLight);
     }
 
     private static void draw(SymbioteType type, ModelPart part, PoseStack stack, VertexConsumer consumer, int light) {

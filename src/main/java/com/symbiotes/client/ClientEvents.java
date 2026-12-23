@@ -37,6 +37,7 @@ public final class ClientEvents {
         while (ClientSetup.CHARGE.consumeClick()) Network.send(Network.Action.CHARGE);
         while (ClientSetup.SHIELD.consumeClick()) Network.send(Network.Action.SHIELD);
         while (ClientSetup.DEVOUR.consumeClick()) Network.send(Network.Action.DEVOUR);
+        while (ClientSetup.MORPH.consumeClick()) Network.send(Network.Action.MORPH);
     }
 
     /** Громила крупнее целиком: и скин, и броня, поэтому ничего не разъезжается. */
@@ -56,7 +57,8 @@ public final class ClientEvents {
     public static void arm(RenderArmEvent event) {
         SymbioteType type = suit(event.getPlayer().getId());
         if (type == null || event.getPlayer().isInvisible()) return;
-        SuitModels.renderArm(type, event.getArm() == HumanoidArm.RIGHT, event.getPoseStack(),
+        SuitModels.renderArm(type, ClientData.MORPHS.getOrDefault(event.getPlayer().getId(), ""),
+                event.getArm() == HumanoidArm.RIGHT, event.getPoseStack(),
                 event.getMultiBufferSource(), event.getPackedLight());
     }
 

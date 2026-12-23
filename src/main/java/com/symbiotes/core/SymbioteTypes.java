@@ -13,19 +13,22 @@ public final class SymbioteTypes {
             new Skill("agility", 3),
             new Skill("regeneration", 3),
             new Skill("tendrils", 3),
-            new Skill("roar", 2));
+            new Skill("roar", 2),
+            new Skill("weapon", 3));
 
-    // Сумма наград (33) равна стоимости всех уровней (33): всё выполнил — всё прокачал.
+    // Сумма наград равна стоимости всех уровней: всё выполнил — всё прокачал.
     public static final List<Task> DEFAULT_TASKS = List.of(
             new Task("hunt", Goal.KILL_MONSTER, 1, 20, 2),
             new Task("feed", Goal.EAT_MEAT, 1, 16, 2),
             new Task("run", Goal.SPRINT, 1, 1000, 2),
             new Task("dig", Goal.MINE, 1, 128, 2),
+            new Task("prey", Goal.KILL_ANIMAL, 1, 20, 3),
 
             new Task("claws", Goal.KILL_BARE_HANDS, 2, 25, 3),
             new Task("enderman", Goal.KILL_ENDERMAN, 2, 8, 3),
             new Task("endure", Goal.TAKE_DAMAGE, 2, 150, 3),
             new Task("blaze", Goal.KILL_BLAZE, 2, 10, 3),
+            new Task("herd", Goal.KILL_ANIMAL, 2, 60, 3),
 
             new Task("massacre", Goal.KILL_MONSTER, 3, 150, 3),
             new Task("feast", Goal.EAT_MEAT, 3, 64, 3),
@@ -39,6 +42,7 @@ public final class SymbioteTypes {
             new Skill("agility", 3),
             new Skill("regeneration", 3),
             new Skill("roar", 2),
+            new Skill("weapon", 3),
             new Skill("slam", 3),
             new Skill("spikes", 2),
             new Skill("charge", 2),

@@ -94,6 +94,31 @@ def build(heavy):
         both('leg', (0, 6.0, 0), (4.6, 12.2, 4.7), 'flesh')
     return cubes
 
+def build_weapon(kind):
+    """Оружие вырастает из правого кулака (ось Y руки смотрит вниз, -Z вперёд)."""
+    cubes = []
+    def c(pos, size, mat, rx=0, ry=0, rz=0):
+        cubes.append(dict(part='right_arm', pos=pos, size=size, mat=mat, rot=(rx, ry, rz)))
+    x = -1.4
+    if kind == 'axe':
+        c((x, 14.2, 0), (2.8, 7.0, 2.8), 'flesh')
+        c((x, 18.6, 0), (2.2, 4.0, 2.2), 'flesh')
+        c((x, 17.4, -2.6), (1.8, 4.4, 3.4), 'plate')
+        c((x, 17.4, -5.0), (1.4, 8.4, 2.2), 'plate')
+        c((x, 17.4, -6.4), (.8, 10.6, 1.0), 'bone')
+        c((x, 12.6, -6.0), (.8, 1.0, 2.2), 'bone', rx=-35)
+        c((x, 22.2, -6.0), (.8, 1.0, 2.2), 'bone', rx=35)
+        c((x, 17.4, 2.4), (1.4, 2.0, 3.2), 'spike')
+        c((x, 17.4, -2.6), (2.1, .9, 3.0), 'maw')
+    else:
+        c((x, 13.0, 0), (3.2, 3.6, 4.2), 'flesh')
+        c((x, 18.4, -.3), (1.2, 9.0, 3.4), 'plate')
+        c((x, 18.4, -2.3), (.7, 9.0, .9), 'bone')
+        c((x, 23.4, -.9), (1.0, 2.6, 2.0), 'plate', rx=20)
+        c((x, 18.0, -.3), (1.5, 7.0, .7), 'maw')
+        c((x, 15.0, 2.0), (.9, 3.0, 1.0), 'spike', rx=35)
+    return cubes
+
 # ---------- развёртка и покраска ----------
 def uv_dims(cube):
     return [max(1, int(round(v))) for v in cube['size']]
@@ -166,27 +191,17 @@ def java(models):
     f = lambda v: f'{round(float(v), 4)}F'
     for model, cubes in models.items():
         for glow in (False, True):
-            name = model + ('Glow' if glow else '')
-            out += [f'    public static LayerDefinition {name}() {{',
+            out += [f'    public static LayerDefinition {model + ("Glow" if glow else "")}() {{',
                     '        MeshDefinition mesh = new MeshDefinition();',
                     '        PartDefinition root = mesh.getRoot();']
             for part in PARTS:
-                out.append(f'        {part}(root.addOrReplaceChild("{part}", CubeListBuilder.create(), PartPose.ZERO), {str(glow).lower()}, {str(model == "heavy").lower()});')
-            out += [f'        return LayerDefinition.create(mesh, {TEX}, {TEX});', '    }', '']
-    for part in PARTS:
-        out.append(f'    private static void {part}(PartDefinition p, boolean glow, boolean heavy) {{')
-        for model, cubes in models.items():
-            for glow in (False, True):
-                cond = ('glow' if glow else '!glow') + ' && ' + ('heavy' if model == 'heavy' else '!heavy')
-                body = []
+                out.append(f'        PartDefinition {part} = root.addOrReplaceChild("{part}", CubeListBuilder.create(), PartPose.ZERO);')
                 for n, q in enumerate(x for x in cubes if x['part'] == part and (x['mat'] == 'eye') == glow):
                     dims = uv_dims(q)
                     grow = [(s - d) / 2 for s, d in zip(q['size'], dims)]
-                    body.append(f'            add(p, "c{n}", {q["uv"][0]}, {q["uv"][1]}, {", ".join(map(str, dims))}, '
-                                f'{", ".join(map(f, grow))}, {", ".join(map(f, q["pos"]))}, {", ".join(map(f, map(math.radians, q["rot"])))});')
-                if body:
-                    out += [f'        if ({cond}) {{'] + body + ['        }']
-        out += ['    }', '']
+                    out.append(f'        add({part}, "c{n}", {q["uv"][0]}, {q["uv"][1]}, {", ".join(map(str, dims))}, '
+                               f'{", ".join(map(f, grow))}, {", ".join(map(f, q["pos"]))}, {", ".join(map(f, map(math.radians, q["rot"])))});')
+            out += [f'        return LayerDefinition.create(mesh, {TEX}, {TEX});', '    }', '']
     out += ['    private static void add(PartDefinition parent, String name, int u, int v, int w, int h, int d,',
             '                            float gx, float gy, float gz, float x, float y, float z,',
             '                            float rx, float ry, float rz) {',
@@ -211,7 +226,7 @@ def preview(views, path):
             x, y, z = p
             x, z = x * cy - z * sy, x * sy + z * cy
             y, z = y * ct + z * st, -y * st + z * ct
-            return np.array([W / 2 + x * S, H / 2 + (y - 8) * S, z])
+            return np.array([W / 2 + x * S, H / 2 + (y - 7) * S, z])
         def quad(o, a, b, color_at, light):
             p0, pa, pb = project(o), project(o + a), project(o + b)
             e1, e2 = (pa - p0), (pb - p0)
@@ -255,18 +270,21 @@ def preview(views, path):
             my = np.array([[math.cos(ry), 0, math.sin(ry)], [0, 1, 0], [-math.sin(ry), 0, math.cos(ry)]])
             mz = np.array([[math.cos(rz), -math.sin(rz), 0], [math.sin(rz), math.cos(rz), 0], [0, 0, 1]])
             table = {f[0]: f[1:] for f in faces(q)}
-            def colors(name, table=table):
+            def colors(name, table=table, q=q):
                 u, v, w, h = table[name]
-                return lambda s, t: tex[(v + t * h).astype(int), (u + s * w).astype(int), :3].astype(float)
+                src = np.array(q['img']) if 'img' in q else tex
+                return lambda s, t: src[(v + t * h).astype(int), (u + s * w).astype(int), :3].astype(float)
             box(np.array(q['pos'], float), np.array(q['size']) / 2, mz @ my @ mx, q['part'], colors, q['mat'] == 'eye')
         sheet.paste(Image.fromarray(img), (n * W, 0))
     sheet.save(path)
 
-models = {'heavy': build(True), 'light': build(False)}
+models = {'heavy': build(True), 'light': build(False), 'axe': build_weapon('axe'), 'blade': build_weapon('blade')}
 for cubes in models.values(): pack(cubes)
 assets = ROOT + 'resources/assets/symbiotes/textures/entity/'
 textures = {'venom_titan': paint(models['heavy'], PALETTES['venom_titan'], assets + 'venom_titan.png'),
             'venom': paint(models['light'], PALETTES['venom'], assets + 'venom.png')}
+weapons = {(name, w): paint(models[w], PALETTES[name], f'{assets}{name}_{w}.png')
+           for name in PALETTES for w in ('axe', 'blade')}
 for name, pal in PALETTES.items():
     skin = Image.new('RGBA', (64, 64))
     rnd = random.Random(3)
@@ -277,4 +295,6 @@ for name, pal in PALETTES.items():
 java(models)
 if len(sys.argv) > 1:
     t, l = textures['venom_titan'], textures['venom']
-    preview([(models['heavy'], t, 0), (models['heavy'], t, 35), (models['heavy'], t, 180), (models['light'], l, 25)], sys.argv[1])
+    with_weapon = lambda body, name, w: models[body] + [dict(q, img=weapons[name, w]) for q in models[w]]
+    preview([(models['heavy'], t, 0), (with_weapon('heavy', 'venom_titan', 'axe'), t, 55),
+             (with_weapon('light', 'venom', 'blade'), l, 55)], sys.argv[1])

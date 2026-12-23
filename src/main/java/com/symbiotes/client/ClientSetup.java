@@ -31,6 +31,8 @@ public final class ClientSetup {
     static final KeyMapping SHIELD = new KeyMapping("key.symbiotes.shield", GLFW.GLFW_KEY_B, CATEGORY);
     static final KeyMapping DEVOUR = new KeyMapping("key.symbiotes.devour", GLFW.GLFW_KEY_H, CATEGORY);
 
+    static final KeyMapping MORPH = new KeyMapping("key.symbiotes.morph", GLFW.GLFW_KEY_U, CATEGORY);
+
     @SubscribeEvent
     public static void overlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("abilities", AbilityHud::render);
@@ -42,6 +44,8 @@ public final class ClientSetup {
         event.registerLayerDefinition(SuitModels.HEAVY_GLOW, SuitGeometry::heavyGlow);
         event.registerLayerDefinition(SuitModels.LIGHT, SuitGeometry::light);
         event.registerLayerDefinition(SuitModels.LIGHT_GLOW, SuitGeometry::lightGlow);
+        event.registerLayerDefinition(SuitModels.AXE, SuitGeometry::axe);
+        event.registerLayerDefinition(SuitModels.BLADE, SuitGeometry::blade);
     }
 
     @SubscribeEvent
@@ -55,6 +59,7 @@ public final class ClientSetup {
         event.register(CHARGE);
         event.register(SHIELD);
         event.register(DEVOUR);
+        event.register(MORPH);
     }
 
     @SubscribeEvent

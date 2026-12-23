@@ -16,7 +16,10 @@ public final class ClientData {
         version++;
     }
 
-    public static void setSuit(int entityId, String type) {
+    public static final Map<Integer, String> MORPHS = new HashMap<>();
+
+    public static void setSuit(int entityId, String type, String morph) {
+        MORPHS.put(entityId, morph);
         if (type.isEmpty()) SUITS.remove(entityId);
         else SUITS.put(entityId, type);
     }
@@ -32,6 +35,7 @@ public final class ClientData {
         COOLDOWNS.clear();
         accept(new CompoundTag());
         SUITS.clear();
+        MORPHS.clear();
     }
 
     private ClientData() {

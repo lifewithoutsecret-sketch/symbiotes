@@ -37,6 +37,10 @@ public final class Abilities {
     private static final UUID SPEED = UUID.fromString("6f1d8a40-1111-4c4e-9d0a-2b7c5e1a0004");
     private static final UUID KNOCKBACK = UUID.fromString("6f1d8a40-1111-4c4e-9d0a-2b7c5e1a0005");
 
+    private static final UUID HEALTH = UUID.fromString("6f1d8a40-1111-4c4e-9d0a-2b7c5e1a0006");
+    private static final UUID FIST = UUID.fromString("6f1d8a40-1111-4c4e-9d0a-2b7c5e1a0007");
+    private static final UUID FIST_SPEED = UUID.fromString("6f1d8a40-1111-4c4e-9d0a-2b7c5e1a0008");
+
     // Временное состояние, не сохраняется: время окончания подавления, перезарядок и защиты от падения.
     private static final Map<UUID, Long> SUPPRESSED = new HashMap<>();
     private static final Map<UUID, Long> TENDRIL_READY = new HashMap<>();
@@ -92,6 +96,8 @@ public final class Abilities {
         int strength = data.level("strength");
         int armor = data.level("armor");
         int agility = data.level("agility");
+        updateHealth(player, data);
+        updateFists(player);
 
         set(player, Attributes.ATTACK_DAMAGE, DAMAGE, on ? 1 + strength * 1.5 : 0, AttributeModifier.Operation.ADDITION);
         set(player, Attributes.ARMOR, ARMOR, on ? 2 + armor * 3 : 0, AttributeModifier.Operation.ADDITION);
@@ -102,6 +108,54 @@ public final class Abilities {
         if (on && agility > 0) {
             player.addEffect(new MobEffectInstance(MobEffects.JUMP, 40, agility - 1, true, false, false));
         }
+    }
+
+    /** Дополнительные сердца: 2 ряда у обычного симбиота, 3 у Громилы. Доля здоровья сохраняется. */
+    private static void updateHealth(ServerPlayer player, SymbioteData data) {
+        AttributeInstance instance = player.getAttribute(Attributes.MAX_HEALTH);
+        if (instance == null) return;
+        double bonus = data.suit() ? (data.type().titan() ? 40 : 20) : 0;
+        AttributeModifier current = instance.getModifier(HEALTH);
+        if ((current == null ? 0 : current.getAmount()) == bonus) return;
+        float share = player.getHealth() / player.getMaxHealth();
+        instance.removeModifier(HEALTH);
+        if (bonus > 0) {
+            // Постоянный модификатор сохраняется в мире, поэтому перезаход не срезает здоровье.
+            instance.addPermanentModifier(new AttributeModifier(HEALTH, "symbiote health", bonus,
+                    AttributeModifier.Operation.ADDITION));
+        }
+        if (player.isAlive()) player.setHealth(share * player.getMaxHealth());
+    }
+
+    /** Урон пустой рукой: кулак Громилы, топор или клинок. Вызывается каждый тик. */
+    public static void updateFists(ServerPlayer player) {
+        SymbioteData data = SymbioteData.of(player);
+        double damage = 0;
+        double speed = 0;
+        if (data.type() != null && isEmpowered(player) && !Feeding.starving(player)
+                && player.getMainHandItem().isEmpty()) {
+            int level = data.level("weapon");
+            boolean titan = data.type().titan();
+            switch (data.morph()) {
+                case "axe" -> {
+                    damage = 10 + level * 2 + (titan ? 4 : 0);
+                    speed = -2.8;
+                }
+                case "blade" -> {
+                    damage = 6 + level * 2 + (titan ? 4 : 0);
+                    speed = -2.2;
+                }
+                default -> damage = titan ? 8 : 0;
+            }
+        }
+        set(player, Attributes.ATTACK_DAMAGE, FIST, damage, AttributeModifier.Operation.ADDITION);
+        set(player, Attributes.ATTACK_SPEED, FIST_SPEED, speed, AttributeModifier.Operation.ADDITION);
+    }
+
+    static boolean unlocked(ServerPlayer player, int level) {
+        if (level > 0) return true;
+        player.displayClientMessage(Component.translatable("message.symbiotes.locked"), true);
+        return false;
     }
 
     private static void set(Player player, Attribute attribute, UUID id, double value, AttributeModifier.Operation op) {
@@ -117,6 +171,7 @@ public final class Abilities {
     public static void everySecond(ServerPlayer player) {
         SymbioteData data = SymbioteData.of(player);
         refresh(player);
+        if (data.suit()) Feeding.everySecond(player);
         if (!isEmpowered(player)) return;
         // 4 единицы истощения = 1 деление голода, то есть костюм съедает его за 40 секунд.
         player.causeFoodExhaustion(0.1F);
@@ -202,8 +257,9 @@ public final class Abilities {
 
     static boolean canUse(ServerPlayer player, int level, Map<UUID, Long> ready) {
         if (player.isSpectator() || !isEmpowered(player)) return false;
-        if (level <= 0) {
-            player.displayClientMessage(Component.translatable("message.symbiotes.locked"), true);
+        if (!unlocked(player, level)) return false;
+        if (Feeding.starving(player)) {
+            Voice.say(player, "starving");
             return false;
         }
         long left = ready.getOrDefault(player.getUUID(), 0L) - now(player);

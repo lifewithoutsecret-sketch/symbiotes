@@ -36,6 +36,26 @@ public record SymbioteData(CompoundTag tag) {
         tag.putBoolean("Suit", on);
     }
 
+    public static final int FULL = 100;
+
+    /** Сытость симбиота: 0 — голодает. */
+    public int hunger() {
+        return tag.contains("Hunger") ? tag.getInt("Hunger") : FULL;
+    }
+
+    public void setHunger(int value) {
+        tag.putInt("Hunger", Math.max(0, Math.min(FULL, value)));
+    }
+
+    /** "", "axe" или "blade" — во что превращена рука. */
+    public String morph() {
+        return tag.getString("Morph");
+    }
+
+    public void setMorph(String morph) {
+        tag.putString("Morph", morph);
+    }
+
     public void bind(SymbioteType type, boolean creative, boolean refund) {
         tag.putString("Active", type.id());
         tag.putBoolean("Creative", creative);
@@ -50,6 +70,7 @@ public record SymbioteData(CompoundTag tag) {
         tag.remove("Creative");
         tag.remove("Refund");
         tag.remove("Suit");
+        tag.remove("Morph");
         return refund;
     }
 

@@ -42,6 +42,7 @@ public class FlaskItem extends Item {
             if (consume) stack.shrink(1);
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 1F, 0.5F);
             player.displayClientMessage(Component.translatable("message.symbiotes.bound"), false);
+            Voice.say(serverPlayer, "bound");
             Network.sync(serverPlayer);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
