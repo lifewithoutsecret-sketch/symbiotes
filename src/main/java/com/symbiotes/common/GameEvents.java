@@ -27,6 +27,7 @@ import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -124,12 +125,6 @@ public final class GameEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         SymbioteData data = SymbioteData.of(player);
         if (!data.suit()) return;
-        if (data.type() != null && data.type().titan()
-                && event.getSource().getEntity() == player
-                && event.getSource().getDirectEntity() == player
-                && player.getMainHandItem().isEmpty()) {
-            event.setAmount(event.getAmount() + 2.5F);
-        }
         if (event.getSource().is(DamageTypes.SONIC_BOOM)) {
             event.setAmount(event.getAmount() * 1.25F);
             Abilities.suppress(player, 200);
@@ -138,6 +133,19 @@ public final class GameEvents {
             Abilities.suppress(player, 100);
         } else if (event.getSource().getEntity() != null && event.getSource().getEntity() != player) {
             record(player, Goal.TAKE_DAMAGE, Math.min(event.getAmount(), player.getHealth()));
+        }
+    }
+
+    /** Громила бьёт голой рукой сильнее. */
+    @SubscribeEvent
+    public static void onTitanPunch(LivingHurtEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || event.getEntity() == player) return;
+        SymbioteData data = SymbioteData.of(player);
+        if (data.type() != null && data.type().titan() && Abilities.isEmpowered(player)
+                && event.getSource().is(DamageTypes.PLAYER_ATTACK)
+                && event.getSource().getDirectEntity() == player
+                && player.getMainHandItem().isEmpty()) {
+            event.setAmount(event.getAmount() + 2.5F);
         }
     }
 

@@ -88,7 +88,6 @@ public final class Abilities {
     public static void refresh(ServerPlayer player) {
         SymbioteData data = SymbioteData.of(player);
         boolean on = data.suit() && !isSuppressed(player);
-        SymbioteType type = data.type();
         int strength = data.level("strength");
         int armor = data.level("armor");
         int agility = data.level("agility");

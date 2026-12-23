@@ -31,10 +31,11 @@ public final class SymbioteTypes {
             new Task("skeleton", Goal.KILL_WITHER_SKELETON, 3, 12, 3),
             new Task("apex", Goal.KILL_BOSS, 3, 1, 4));
 
-    /** Обычная форма: четыре опорных щупальца и характеристики гигантской формы. */
-    public static final SymbioteType VENOM = new SymbioteType("venom", 0x090B10, DEFAULT_SKILLS, DEFAULT_TASKS, false, true);
+    /** Обычная форма: четыре опорных щупальца и способность «Щупальца». */
+    public static final SymbioteType VENOM = new SymbioteType("venom", 0x23202B, DEFAULT_SKILLS, DEFAULT_TASKS, false, true);
     /** Гигантская форма: визуально крупнее, без опорных щупалец, сильнее удар рукой. */
-    public static final SymbioteType VENOM_TITAN = new SymbioteType("venom_titan", 0x151823, DEFAULT_SKILLS, DEFAULT_TASKS, true, false);
+    public static final SymbioteType VENOM_TITAN = new SymbioteType("venom_titan", 0x1C2233,
+            DEFAULT_SKILLS.stream().filter(s -> !s.id().equals("tendrils")).toList(), DEFAULT_TASKS, true, false);
 
     public static final List<SymbioteType> ALL = List.of(VENOM, VENOM_TITAN);
 
