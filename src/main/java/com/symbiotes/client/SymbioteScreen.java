@@ -76,8 +76,10 @@ public class SymbioteScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
-        g.fill(left, top, left + WIDTH, top + HEIGHT, 0xF0141218);
-        g.renderOutline(left, top, WIDTH, HEIGHT, 0xFF6E4A8E);
+        g.fill(left, top, left + WIDTH, top + HEIGHT, 0xF006090D);
+        g.fill(left + 2, top + 2, left + WIDTH - 2, top + 5, 0xFFB3122F);
+        g.fill(left + 2, top + HEIGHT - 5, left + WIDTH - 2, top + HEIGHT - 2, 0xFF202B3A);
+        g.renderOutline(left, top, WIDTH, HEIGHT, 0xFF5C7890);
         super.render(g, mouseX, mouseY, partialTick);
 
         SymbioteData data = data();

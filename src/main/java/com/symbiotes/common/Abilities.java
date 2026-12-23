@@ -88,6 +88,7 @@ public final class Abilities {
     public static void refresh(ServerPlayer player) {
         SymbioteData data = SymbioteData.of(player);
         boolean on = data.suit() && !isSuppressed(player);
+        SymbioteType type = data.type();
         int strength = data.level("strength");
         int armor = data.level("armor");
         int agility = data.level("agility");
@@ -129,7 +130,9 @@ public final class Abilities {
     }
 
     public static void tendril(ServerPlayer player) {
-        int level = SymbioteData.of(player).level("tendrils");
+        SymbioteData data = SymbioteData.of(player);
+        if (data.type() == null || !data.type().tendrilWalk()) return;
+        int level = data.level("tendrils");
         if (!canUse(player, level, TENDRIL_READY)) return;
 
         double range = 6 + level * 6;

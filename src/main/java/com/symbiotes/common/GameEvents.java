@@ -122,7 +122,14 @@ public final class GameEvents {
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!SymbioteData.of(player).suit()) return;
+        SymbioteData data = SymbioteData.of(player);
+        if (!data.suit()) return;
+        if (data.type() != null && data.type().titan()
+                && event.getSource().getEntity() == player
+                && event.getSource().getDirectEntity() == player
+                && player.getMainHandItem().isEmpty()) {
+            event.setAmount(event.getAmount() + 2.5F);
+        }
         if (event.getSource().is(DamageTypes.SONIC_BOOM)) {
             event.setAmount(event.getAmount() * 1.25F);
             Abilities.suppress(player, 200);
