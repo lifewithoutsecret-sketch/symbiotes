@@ -16,6 +16,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.monster.ElderGuardian;
+import net.minecraft.world.entity.monster.Ravager;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.WitherSkeleton;
@@ -71,6 +74,7 @@ public final class GameEvents {
         UUID id = player.getUUID();
         SymbioteData data = SymbioteData.of(player);
         if (data.type() == null) return;
+        TitanAbilities.tick(player);
 
         if (player.isOnFire() && !player.hasEffect(MobEffects.FIRE_RESISTANCE)) {
             Abilities.suppress(player, 100);
@@ -101,12 +105,16 @@ public final class GameEvents {
         if (boss) record(player, Goal.KILL_BOSS, 1);
         if (!(victim instanceof Enemy)) return;
         record(player, Goal.KILL_MONSTER, 1);
-        if (event.getSource().getDirectEntity() == player && player.getMainHandItem().isEmpty()) {
+        if (!TitanAbilities.casting && event.getSource().getDirectEntity() == player
+                && player.getMainHandItem().isEmpty()) {
             record(player, Goal.KILL_BARE_HANDS, 1);
         }
         if (victim instanceof EnderMan) record(player, Goal.KILL_ENDERMAN, 1);
         if (victim instanceof Blaze) record(player, Goal.KILL_BLAZE, 1);
         if (victim instanceof WitherSkeleton) record(player, Goal.KILL_WITHER_SKELETON, 1);
+        if (victim instanceof Warden) record(player, Goal.KILL_WARDEN, 1);
+        if (victim instanceof ElderGuardian) record(player, Goal.KILL_ELDER, 1);
+        if (victim instanceof Ravager) record(player, Goal.KILL_RAVAGER, 1);
     }
 
     /** Дракон Края не проходит через обычное событие смерти, поэтому ловим смертельный удар. */
@@ -141,7 +149,7 @@ public final class GameEvents {
     public static void onTitanPunch(LivingHurtEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player) || event.getEntity() == player) return;
         SymbioteData data = SymbioteData.of(player);
-        if (data.type() != null && data.type().titan() && Abilities.isEmpowered(player)
+        if (!TitanAbilities.casting && data.type() != null && data.type().titan() && Abilities.isEmpowered(player)
                 && event.getSource().is(DamageTypes.PLAYER_ATTACK)
                 && event.getSource().getDirectEntity() == player
                 && player.getMainHandItem().isEmpty()) {

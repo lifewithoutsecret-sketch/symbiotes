@@ -4,6 +4,7 @@ package com.symbiotes.core;
 public record Task(String id, Goal goal, int tier, int target, int reward) {
     public enum Goal {
         KILL_MONSTER, KILL_BARE_HANDS, KILL_ENDERMAN, KILL_BLAZE, KILL_WITHER_SKELETON, KILL_BOSS,
+        KILL_WARDEN, KILL_ELDER, KILL_RAVAGER,
         EAT_MEAT, SPRINT, MINE, TAKE_DAMAGE
     }
 }

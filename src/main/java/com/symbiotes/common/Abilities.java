@@ -48,6 +48,7 @@ public final class Abilities {
         TENDRIL_READY.remove(id);
         ROAR_READY.remove(id);
         SOFT_LANDING.remove(id);
+        TitanAbilities.forget(id);
     }
 
     private static long now(Player player) {
@@ -130,7 +131,7 @@ public final class Abilities {
 
     public static void tendril(ServerPlayer player) {
         SymbioteData data = SymbioteData.of(player);
-        if (data.type() == null || !data.type().tendrilWalk()) return;
+        if (data.type() == null || data.type().skill("tendrils") == null) return;
         int level = data.level("tendrils");
         if (!canUse(player, level, TENDRIL_READY)) return;
 
@@ -174,6 +175,7 @@ public final class Abilities {
         }
         sound(player, SoundEvents.SLIME_ATTACK, 0.7F);
         TENDRIL_READY.put(player.getUUID(), now(player) + 80 - level * 15);
+        Network.cooldown(player, "tendrils", 80 - level * 15);
     }
 
     public static void roar(ServerPlayer player) {
@@ -191,9 +193,14 @@ public final class Abilities {
         sound(player, SoundEvents.RAVAGER_ROAR, 0.8F);
         player.causeFoodExhaustion(2F);
         ROAR_READY.put(player.getUUID(), now(player) + 600);
+        Network.cooldown(player, "roar", 600);
     }
 
-    private static boolean canUse(ServerPlayer player, int level, Map<UUID, Long> ready) {
+    static void softLanding(Player player, int ticks) {
+        SOFT_LANDING.put(player.getUUID(), now(player) + ticks);
+    }
+
+    static boolean canUse(ServerPlayer player, int level, Map<UUID, Long> ready) {
         if (player.isSpectator() || !isEmpowered(player)) return false;
         if (level <= 0) {
             player.displayClientMessage(Component.translatable("message.symbiotes.locked"), true);
@@ -207,7 +214,7 @@ public final class Abilities {
         return true;
     }
 
-    private static void sound(Player player, SoundEvent sound, float pitch) {
+    static void sound(Player player, SoundEvent sound, float pitch) {
         player.level().playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, 1F, pitch);
     }
 

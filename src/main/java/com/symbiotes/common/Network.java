@@ -19,11 +19,11 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 public final class Network {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SymbiotesMod.ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
-    public enum Action { TOGGLE_SUIT, TENDRIL, ROAR, RELEASE, UPGRADE }
+    public enum Action { TOGGLE_SUIT, TENDRIL, ROAR, RELEASE, UPGRADE, SLAM, SPIKES, CHARGE, SHIELD, DEVOUR }
 
     /** Клиент → сервер. argument нужен только для UPGRADE. */
     public record Request(Action action, String argument) {
@@ -37,7 +37,25 @@ public final class Network {
     public record Suit(int entityId, String type) {
     }
 
+    /** Сервер → клиент: перезарядка способности для индикатора. */
+    public record Cooldown(String skill, int ticks) {
+    }
+
+    public static void cooldown(ServerPlayer player, String skill, int ticks) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Cooldown(skill, ticks));
+    }
+
     public static void register() {
+        CHANNEL.registerMessage(3, Cooldown.class,
+                (m, buf) -> {
+                    buf.writeUtf(m.skill(), 64);
+                    buf.writeVarInt(m.ticks());
+                },
+                buf -> new Cooldown(buf.readUtf(64), buf.readVarInt()),
+                (m, ctx) -> {
+                    ctx.get().enqueueWork(() -> ClientData.setCooldown(m.skill(), m.ticks()));
+                    ctx.get().setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(0, Request.class,
                 (m, buf) -> {
                     buf.writeEnum(m.action());
@@ -99,6 +117,11 @@ public final class Network {
                 case TOGGLE_SUIT -> Abilities.toggleSuit(player);
                 case TENDRIL -> Abilities.tendril(player);
                 case ROAR -> Abilities.roar(player);
+                case SLAM -> TitanAbilities.slam(player);
+                case SPIKES -> TitanAbilities.spikes(player);
+                case CHARGE -> TitanAbilities.charge(player);
+                case SHIELD -> TitanAbilities.shield(player);
+                case DEVOUR -> TitanAbilities.devour(player);
                 case RELEASE -> {
                     boolean creative = data.creative();
                     if (data.release()) {

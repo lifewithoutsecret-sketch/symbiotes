@@ -13,8 +13,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public class SymbioteScreen extends Screen {
-    private static final int WIDTH = 320;
-    private static final int HEIGHT = 228;
+    private static final int WIDTH = 420;
+    private static final int HEIGHT = 236;
     private boolean showTasks;
     private int seenVersion;
     private int left;
@@ -43,23 +43,32 @@ public class SymbioteScreen extends Screen {
                     onClose();
                 })
                 .tooltip(Tooltip.create(Component.translatable("screen.symbiotes.release.hint")))
-                .bounds(left + 232, top + 22, 80, 18).build());
+                .bounds(left + 332, top + 22, 80, 18).build());
 
         SymbioteType type = data().type();
         if (type == null || showTasks) return;
         Progress progress = data().load(type);
-        int y = top + 58;
+        int index = 0;
         for (Skill skill : type.skills()) {
+            int x = column(index);
+            int y = row(index++);
             int level = data().level(skill.id());
             boolean max = level >= skill.maxLevel();
             Component label = max ? Component.translatable("screen.symbiotes.max") : Component.literal("+ " + (level + 1));
             Button button = Button.builder(label, b -> Network.upgrade(skill.id()))
                     .tooltip(Tooltip.create(Component.translatable("skill.symbiotes." + skill.id() + ".desc")))
-                    .bounds(left + 256, y, 56, 20).build();
+                    .bounds(x + 162, y, 40, 20).build();
             button.active = !max && progress.points >= level + 1;
             addRenderableWidget(button);
-            y += 27;
         }
+    }
+
+    private int column(int index) {
+        return left + 8 + index / 5 * 206;
+    }
+
+    private int row(int index) {
+        return top + 56 + index % 5 * 34;
     }
 
     private void open(boolean tasks) {
@@ -98,15 +107,16 @@ public class SymbioteScreen extends Screen {
     }
 
     private void drawSkills(GuiGraphics g, SymbioteData data, SymbioteType type) {
-        int y = top + 58;
+        int index = 0;
         for (Skill skill : type.skills()) {
+            int x = column(index);
+            int y = row(index++);
             int level = data.level(skill.id());
-            g.drawString(font, Component.translatable("skill.symbiotes." + skill.id()), left + 10, y + 6, 0xFFFFFF);
+            g.drawString(font, Component.translatable("skill.symbiotes." + skill.id()), x + 2, y + 1, 0xFFFFFF);
             for (int i = 0; i < skill.maxLevel(); i++) {
-                int x = left + 150 + i * 30;
-                g.fill(x, y + 6, x + 26, y + 14, i < level ? 0xFFB06CFF : 0xFF3A3442);
+                int pip = x + 2 + i * 30;
+                g.fill(pip, y + 12, pip + 26, y + 18, i < level ? 0xFFB06CFF : 0xFF3A3442);
             }
-            y += 27;
         }
     }
 
@@ -116,20 +126,25 @@ public class SymbioteScreen extends Screen {
                     left + WIDTH / 2, top + 110, 0xAAAAAA);
             return;
         }
+        int x = left + 8;
         int y = top + 48;
         int tier = 0;
         for (Task task : type.tasks()) {
             boolean unlocked = progress.isUnlocked(type, task.tier());
             if (task.tier() != tier) {
                 tier = task.tier();
+                if (tier == 3) { // ступени 3 и 4 — во второй колонке
+                    x = left + 214;
+                    y = top + 48;
+                }
                 String key = unlocked ? "screen.symbiotes.tier" : "screen.symbiotes.tier_locked";
-                g.drawString(font, Component.translatable(key, tier), left + 8, y, 0xD8A8FF);
+                g.drawString(font, Component.translatable(key, tier), x, y, 0xD8A8FF);
                 y += 11;
             }
             int color = progress.isComplete(task) ? 0x66DD66 : unlocked ? 0xFFFFFF : 0x666666;
-            g.drawString(font, Component.translatable("task.symbiotes." + task.id()), left + 14, y, color);
+            g.drawString(font, Component.translatable("task.symbiotes." + task.id()), x + 4, y, color);
             String count = (int) progress.done(task) + "/" + task.target() + "  +" + task.reward();
-            g.drawString(font, count, left + WIDTH - 8 - font.width(count), y, color);
+            g.drawString(font, count, x + 198 - font.width(count), y, color);
             y += 11;
         }
     }

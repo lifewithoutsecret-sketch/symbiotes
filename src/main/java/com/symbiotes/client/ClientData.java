@@ -21,7 +21,15 @@ public final class ClientData {
         else SUITS.put(entityId, type);
     }
 
+    /** Момент окончания перезарядки по времени клиента, мс. */
+    public static final Map<String, Long> COOLDOWNS = new HashMap<>();
+
+    public static void setCooldown(String skill, int ticks) {
+        COOLDOWNS.put(skill, System.currentTimeMillis() + ticks * 50L);
+    }
+
     public static void clear() {
+        COOLDOWNS.clear();
         accept(new CompoundTag());
         SUITS.clear();
     }

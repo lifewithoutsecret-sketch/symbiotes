@@ -2,6 +2,12 @@ package com.symbiotes.client;
 
 import com.symbiotes.SymbiotesMod;
 import com.symbiotes.common.Network;
+import com.symbiotes.core.SymbioteType;
+import com.symbiotes.core.SymbioteTypes;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraftforge.client.event.RenderArmEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
@@ -26,6 +32,36 @@ public final class ClientEvents {
         while (ClientSetup.SUIT.consumeClick()) Network.send(Network.Action.TOGGLE_SUIT);
         while (ClientSetup.TENDRIL.consumeClick()) Network.send(Network.Action.TENDRIL);
         while (ClientSetup.ROAR.consumeClick()) Network.send(Network.Action.ROAR);
+        while (ClientSetup.SLAM.consumeClick()) Network.send(Network.Action.SLAM);
+        while (ClientSetup.SPIKES.consumeClick()) Network.send(Network.Action.SPIKES);
+        while (ClientSetup.CHARGE.consumeClick()) Network.send(Network.Action.CHARGE);
+        while (ClientSetup.SHIELD.consumeClick()) Network.send(Network.Action.SHIELD);
+        while (ClientSetup.DEVOUR.consumeClick()) Network.send(Network.Action.DEVOUR);
+    }
+
+    /** Громила крупнее целиком: и скин, и броня, поэтому ничего не разъезжается. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void before(RenderPlayerEvent.Pre event) {
+        event.getPoseStack().pushPose();
+        SymbioteType type = suit(event.getEntity().getId());
+        if (type != null && type.titan()) event.getPoseStack().scale(1.22F, 1.22F, 1.22F);
+    }
+
+    @SubscribeEvent
+    public static void after(RenderPlayerEvent.Post event) {
+        event.getPoseStack().popPose();
+    }
+
+    @SubscribeEvent
+    public static void arm(RenderArmEvent event) {
+        SymbioteType type = suit(event.getPlayer().getId());
+        if (type == null || event.getPlayer().isInvisible()) return;
+        SuitModels.renderArm(type, event.getArm() == HumanoidArm.RIGHT, event.getPoseStack(),
+                event.getMultiBufferSource(), event.getPackedLight());
+    }
+
+    private static SymbioteType suit(int entityId) {
+        return SymbioteTypes.byId(ClientData.SUITS.getOrDefault(entityId, ""));
     }
 
     @SubscribeEvent
